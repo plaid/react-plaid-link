@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remove the `browser` field so bundlers that prefer it over `module`, such as
+  Vite and esbuild, use the ES module build instead of the UMD build. The UMD
+  wrapper calls `require('react')`, which fails in ES module output when React
+  is external.
+
 ## 5.0.0
 
 See the [5.0.0 migration guide](MIGRATION.md) for required TypeScript updates.

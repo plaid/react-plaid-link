@@ -30,7 +30,7 @@ export default [
     output: [
       {
         name: 'PlaidLink',
-        file: pkg.browser,
+        file: 'dist/index.umd.js',
         format: 'umd',
         globals: {
           react: 'React',
@@ -56,7 +56,7 @@ export default [
     output: [
       {
         name: 'PlaidLink',
-        file: pkg['browser:min'],
+        file: 'dist/index.umd.min.js',
         format: 'umd',
         globals: {
           react: 'React',
