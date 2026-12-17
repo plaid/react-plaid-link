@@ -1,3 +1,24 @@
+# Migrating to 6.0.0
+
+Version 6.0.0 adds a package `exports` map. The public API is unchanged.
+
+## Import from the package root
+
+Only `react-plaid-link` and `react-plaid-link/package.json` resolve. Replace
+deep imports into `dist` with the package root, which exports the same
+components, hooks, and types:
+
+```ts
+// Before
+import { usePlaidLink } from 'react-plaid-link/dist/index.esm.js';
+
+// After
+import { usePlaidLink } from 'react-plaid-link';
+```
+
+Remove bundler aliases that point `react-plaid-link` at
+`dist/index.esm.js`. Bundlers now resolve the ES module build on their own.
+
 # Migrating to 5.0.0
 
 Version 5.0.0 corrects public TypeScript definitions to match the Link Web SDK.

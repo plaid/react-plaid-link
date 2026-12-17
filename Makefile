@@ -4,6 +4,7 @@ MOCHA = node --harmony node_modules/.bin/mocha --reporter spec --require test/se
 ESLINT = node_modules/.bin/eslint
 JEST = node_modules/.bin/jest --no-watchman
 ROLLUP = node_modules/.bin/rollup
+ATTW = node_modules/.bin/attw
 TSC = node_modules/.bin/tsc
 PRETTIER = node_modules/.bin/prettier
 STORYBOOK_TO_PAGES = node_modules/.bin/storybook-to-ghpages
@@ -25,6 +26,11 @@ build: clean
 .PHONY: check-import
 check-import:
 	./scripts/check-import
+
+
+.PHONY: check-package
+check-package:
+	@$(ATTW) --pack . --format table-flipped
 
 .PHONY: lint
 lint:
@@ -50,7 +56,7 @@ typecheck:
 
 .PHONY: verify
 verify: lint typecheck test build
-	@$(MAKE) check-import
+	@$(MAKE) check-import check-package
 
 .PHONY: lint-fix
 lint-fix:

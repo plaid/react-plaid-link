@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Breaking:** Add a package `exports` map. Import from `react-plaid-link`;
+  deep imports such as `react-plaid-link/dist/index.esm.js` no longer resolve.
+  See the [migration guide](MIGRATION.md).
+- Publish a native ES module build, `dist/index.mjs`, with `dist/index.d.mts`
+  types. Node `import` and TypeScript `node16`/`nodenext` resolution now get
+  ES modules, `require` keeps the CommonJS build, and bundlers use the ES
+  module build for both.
+- **Breaking:** Remove `dist/index.esm.js` and the `jsnext:main` field. The
+  `module` field now points to `dist/index.mjs`.
+- Build with Rollup 4.
 - Remove the `browser` field so bundlers that prefer it over `module`, such as
   Vite and esbuild, use the ES module build instead of the UMD build. The UMD
   wrapper calls `require('react')`, which fails in ES module output when React
