@@ -197,6 +197,17 @@ describe('usePlaidLink', () => {
     expect(screen.getByText(ReadyState.NO_ERROR));
   });
 
+  it('should not be ready after the token is removed', async () => {
+    const { rerender } = render(<HookComponent config={config} />);
+    expect(screen.getByText(ReadyState.READY));
+    const plaidHandler = (window.Plaid.create as jest.Mock).mock.results[0]
+      .value;
+
+    rerender(<HookComponent config={{ ...config, token: null }} />);
+    expect(plaidHandler.destroy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(ReadyState.NOT_READY));
+  });
+
   it('should be ready if token is generated async and script loads after token', async () => {
     mockedUseScript.mockImplementation(() => ScriptLoadingState.LOADING);
 
