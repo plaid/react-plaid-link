@@ -51,6 +51,8 @@ export const usePlaidLink = (options: PlaidLinkOptions): PlaidLinkResult => {
       !(options as PlaidLinkOptionsWithPublicKey).publicKey &&
       !(options as PlaidLinkOptionsWithLinkToken).receivedRedirectUri
     ) {
+      // The previous instance was destroyed by the effect cleanup; don't keep reporting it as ready
+      setPlaid(null);
       return;
     }
 
