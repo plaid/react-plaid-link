@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import {
   usePlaidLink,
   PlaidLinkOptions,
@@ -218,6 +218,86 @@ describe('usePlaidLink', () => {
     rerender(<HookComponent config={config} />);
     expect(screen.getByText(ReadyState.READY));
     expect(screen.getByText(ReadyState.NO_ERROR));
+  });
+
+  it('should invoke the latest callbacks without recreating the Plaid handler', () => {
+    const create = jest.fn((config: any) => {
+      expect(config).toBeDefined();
+      return {
+        open: jest.fn(),
+        submit: jest.fn(),
+        exit: jest.fn(),
+        destroy: jest.fn(),
+      };
+    });
+    window.Plaid.create = create;
+
+    const firstCallbacks = {
+      onSuccess: jest.fn(),
+      onExit: jest.fn(),
+      onEvent: jest.fn(),
+      onLoad: jest.fn(),
+    };
+    const latestCallbacks = {
+      onSuccess: jest.fn(),
+      onExit: jest.fn(),
+      onEvent: jest.fn(),
+      onLoad: jest.fn(),
+    };
+
+    const { rerender } = render(
+      <HookComponent config={{ token: 'test-token', ...firstCallbacks }} />
+    );
+    const plaidConfig = create.mock.calls[0][0];
+
+    rerender(
+      <HookComponent config={{ token: 'test-token', ...latestCallbacks }} />
+    );
+
+    expect(create).toHaveBeenCalledTimes(1);
+    act(() => {
+      plaidConfig.onLoad();
+      plaidConfig.onSuccess('public-token', {});
+      plaidConfig.onExit(null, {});
+      plaidConfig.onEvent('OPEN', {});
+    });
+
+    expect(firstCallbacks.onLoad).not.toHaveBeenCalled();
+    expect(firstCallbacks.onSuccess).not.toHaveBeenCalled();
+    expect(firstCallbacks.onExit).not.toHaveBeenCalled();
+    expect(firstCallbacks.onEvent).not.toHaveBeenCalled();
+    expect(latestCallbacks.onLoad).toHaveBeenCalledTimes(1);
+    expect(latestCallbacks.onSuccess).toHaveBeenCalledWith('public-token', {});
+    expect(latestCallbacks.onExit).toHaveBeenCalledWith(null, {});
+    expect(latestCallbacks.onEvent).toHaveBeenCalledWith('OPEN', {});
+  });
+
+  it('should pass a late-arriving receivedRedirectUri to a new Plaid handler', () => {
+    const configWithoutRedirect: PlaidLinkOptionsWithLinkToken = {
+      token: 'test-token',
+      onSuccess: jest.fn(),
+    };
+    const { rerender } = render(
+      <HookComponent config={configWithoutRedirect} />
+    );
+    expect(window.Plaid.create).toHaveBeenCalledTimes(1);
+    expect(
+      (window.Plaid.create as jest.Mock).mock.calls[0][0].receivedRedirectUri
+    ).toBeUndefined();
+
+    rerender(
+      <HookComponent
+        config={{
+          ...configWithoutRedirect,
+          receivedRedirectUri: 'https://example.com/redirect',
+        }}
+      />
+    );
+
+    expect(window.Plaid.create).toHaveBeenCalledTimes(2);
+    expect(
+      (window.Plaid.create as jest.Mock).mock.calls[1][0].receivedRedirectUri
+    ).toBe('https://example.com/redirect');
   });
 
   it('should destroy the Plaid instance on unmount after success', () => {
