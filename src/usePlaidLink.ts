@@ -11,7 +11,7 @@ import {
 import { PLAID_LINK_STABLE_URL } from './constants';
 
 const noop = () => {};
-const { useEffect, useState } = React;
+const { useEffect, useRef, useState } = React;
 
 /**
  * This hook loads Plaid script and manages the Plaid Link creation for you.
@@ -20,10 +20,15 @@ const { useEffect, useState } = React;
  * This will destroy the Plaid UI on un-mounting so it's up to you to be
  * graceful to the user.
  *
- * A new Plaid instance is created every time the token and products options change.
- * It's up to you to prevent unnecessary re-creations on re-render.
+ * Plaid event callbacks always use the latest options from the current render.
+ * A new Plaid instance is created when the token, publicKey, products, or
+ * receivedRedirectUri options change. It's up to you to prevent unnecessary
+ * re-creations on re-render.
  */
 export const usePlaidLink = (options: PlaidLinkOptions): PlaidLinkResult => {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
   // Asynchronously load the plaid/link/stable url into the DOM
   const [loading, error] = useScript({
     src: PLAID_LINK_STABLE_URL,
@@ -70,9 +75,20 @@ export const usePlaidLink = (options: PlaidLinkOptions): PlaidLinkResult => {
     const next = createPlaid(
       {
         ...linkOptions,
+        onSuccess: (publicToken, metadata) => {
+          optionsRef.current.onSuccess(publicToken, metadata);
+        },
+        onExit: (exitError, metadata) => {
+          optionsRef.current.onExit &&
+            optionsRef.current.onExit(exitError, metadata);
+        },
+        onEvent: (eventName, metadata) => {
+          optionsRef.current.onEvent &&
+            optionsRef.current.onEvent(eventName, metadata);
+        },
         onLoad: () => {
           setIframeLoaded(true);
-          options.onLoad && options.onLoad();
+          optionsRef.current.onLoad && optionsRef.current.onLoad();
         },
       },
       window.Plaid.create
@@ -87,6 +103,7 @@ export const usePlaidLink = (options: PlaidLinkOptions): PlaidLinkResult => {
     error,
     (options as PlaidLinkOptionsWithPublicKey).publicKey,
     options.token,
+    (options as PlaidLinkOptionsWithLinkToken).receivedRedirectUri,
     products,
   ]);
 
